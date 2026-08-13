@@ -5,3 +5,8 @@ bun.lockb
 dist/
 dist/
 *.tgz
+
+# 注册表签名私钥绝不进仓库
+key.pem
+*.pem
+mcp-registry-auth

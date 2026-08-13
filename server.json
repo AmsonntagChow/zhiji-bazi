@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.zhijipaipan/zhiji-bazi",
+  "title": "知己排盘 BaZi",
+  "description": "BaZi (Chinese Four Pillars) chart calculator. Structured chart data only, no predictions.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/AmsonntagChow/zhiji-bazi",
+    "source": "github"
+  },
+  "websiteUrl": "https://zhijipaipan.com",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://zhijipaipan.com/bazi-api/mcp"
+    }
+  ]
+}
