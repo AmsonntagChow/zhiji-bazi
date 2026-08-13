@@ -4,18 +4,39 @@
   "description": "八字排盘核心算法：历法与四柱、真太阳时、身强弱、格局、用神。BaZi (Chinese Four Pillars) core engine in TypeScript.",
   "type": "module",
   "license": "Apache-2.0",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./mcp": "./mcp/server.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
   },
-  "files": ["src", "mcp", "README.md", "LICENSE", "NOTICE"],
-  "keywords": ["bazi", "four-pillars", "chinese-astrology", "ganzhi", "solar-terms", "true-solar-time", "mcp"],
+  "files": [
+    "dist",
+    "src",
+    "mcp",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "keywords": [
+    "bazi",
+    "four-pillars",
+    "chinese-astrology",
+    "ganzhi",
+    "solar-terms",
+    "true-solar-time",
+    "mcp"
+  ],
   "scripts": {
+    "build": "tsc -p tsconfig.build.json && cp src/core/lunar-javascript.d.ts dist/core/",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "mcp": "bun run mcp/server.ts"
+    "mcp": "bun run mcp/server.ts",
+    "prepublishOnly": "bun run build && bun test"
   },
   "dependencies": {
     "lunar-javascript": "^1.7.7"
@@ -23,5 +44,7 @@
   "devDependencies": {
     "@types/bun": "latest",
     "typescript": "^5.6.0"
-  }
+  },
+  "module": "./dist/index.js",
+  "sideEffects": false
 }
