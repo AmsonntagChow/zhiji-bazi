@@ -1,5 +1,5 @@
 /**
- * GanZhiCalendar — port of TimingAware/Engine/Core/GanZhiCalendar.swift.
+ * GanZhiCalendar — port of GanZhiCalendar.swift.
  *
  * Reference: 1900-01-01 = 甲戌日 (sexagenary index 10).
  * All time-of-day reasoning happens in the supplied IANA timezone (defaults to Asia/Shanghai).

@@ -1,5 +1,5 @@
 /**
- * LunarDateHelper — port of TimingAware/Models/LunarDateHelper.swift.
+ * LunarDateHelper — port of LunarDateHelper.swift.
  *
  * Foundation `.chinese` calendar 的 JS 等价物：lunar-javascript 包。
  * 验证：5/5 fixture (user_1999 / Rotus / 闰4月 / 常规4月 / Lincoln 1809) 跟 Swift 一致。

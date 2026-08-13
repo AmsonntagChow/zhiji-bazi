@@ -1,5 +1,5 @@
 /**
- * 地支 — port of TimingAware/Models/DiZhi.swift.
+ * 地支 — port of DiZhi.swift.
  * Code naming note: 午 is `wu_dz` to avoid clashing with TianGan.wu (戊).
  */
 import type { WuXing } from "./wuxing.ts";

@@ -1,5 +1,5 @@
 /**
- * BaZi struct — port of TimingAware/Models/BaZi.swift (data layer only, no resolved* properties).
+ * BaZi struct — port of BaZi.swift (data layer only, no resolved* properties).
  *
  * 派生层（resolvedStrength / resolvedYongShen）由 Phase B2/B3 的 strength.ts / yongshen.ts 处理.
  * 这里只放数据 + 简单 helper.

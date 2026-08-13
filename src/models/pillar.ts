@@ -1,5 +1,5 @@
 /**
- * 柱 — port of TimingAware/Models/Pillar.swift.
+ * 柱 — port of Pillar.swift.
  */
 import {
   type TianGan, TIANGAN_CODES, tianGanIndex, tianGanFromIndex, chineseOf as ganChinese,

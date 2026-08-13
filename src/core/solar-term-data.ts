@@ -1,5 +1,5 @@
 /**
- * 节气表 (Jie) 1900-2100, port of TimingAware/Engine/Core/SolarTermData.swift.
+ * 节气表 (Jie) 1900-2100, port of SolarTermData.swift.
  *
  * Auto-generated from Swift source. Tuple format: [month, day, hour, minute] in CST (UTC+8).
  * Index 0=小寒, 1=立春, 2=惊蛰, 3=清明, 4=立夏, 5=芒种, 6=小暑, 7=立秋, 8=白露, 9=寒露, 10=立冬, 11=大雪.

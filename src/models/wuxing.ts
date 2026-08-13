@@ -1,5 +1,5 @@
 /**
- * 五行 — port of TimingAware/Models/WuXing.swift.
+ * 五行 — port of WuXing.swift.
  * Pure data + relation lookups, no UI/Color (which is the only thing the Swift version added on top).
  */
 export const WUXING_CODES = ["wood", "fire", "earth", "metal", "water"] as const;

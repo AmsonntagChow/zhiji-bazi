@@ -1,6 +1,6 @@
 /**
  * BaZiCalculator — entry point for building a BaZi from inputs.
- * Port of TimingAware/Engine/Core/BaZiCalculator.swift::calculate(...) but split:
+ * Port of BaZiCalculator.swift::calculate(...) but split:
  *
  * - Phase B1 (here): build raw BaZi from Date + tz + isMale + zishiRule. No yong/strength.
  * - Phase B2: determineStrength → strength layer

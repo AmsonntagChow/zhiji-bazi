@@ -1,5 +1,5 @@
 /**
- * determineStrength — port of TimingAware/Engine/Core/BaZiCalculator.swift::determineStrength.
+ * determineStrength — port of BaZiCalculator.swift::determineStrength.
  *
  * 这是引擎里最复杂的单个函数。三得+虚旺+双羊刃豁免+合化回流+量化验证 + 17 条 case-law 分支.
  * 任何分支顺序变化都会导致 fixture 漂——port 时不重构、不简化、按 Swift 行为照搬.

@@ -1,5 +1,5 @@
 /**
- * 天干 — port of TimingAware/Models/TianGan.swift.
+ * 天干 — port of TianGan.swift.
  * 0-indexed canonical ordering: 甲乙丙丁戊己庚辛壬癸.
  */
 import type { WuXing } from "./wuxing.ts";
