@@ -24,7 +24,7 @@ import { DIZHI_CODES, chineseOf as zhiChinese } from "../src/models/dizhi.ts";
 const GAN_BY_CN = new Map(TIANGAN_CODES.map((c) => [ganChinese(c), c] as const));
 const ZHI_BY_CN = new Map(DIZHI_CODES.map((c) => [zhiChinese(c), c] as const));
 
-export const SERVER_INFO = { name: "zhiji-bazi", version: "0.2.0" };
+export const SERVER_INFO = { name: "zhiji-bazi", version: "0.2.1" };
 export const PROTOCOL_VERSIONS = ["2026-07-28", "2025-06-18", "2025-03-26"];
 
 /** MCP 规范里 initialize 返回的 instructions 会进 agent 的上下文，定位和边界写在这里。 */
