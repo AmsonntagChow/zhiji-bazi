@@ -3,13 +3,21 @@
   "compilerOptions": {
     "noEmit": false,
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": ".",
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
     "rewriteRelativeImportExtensions": true,
-    "types": []
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src"],
-  "exclude": ["test", "mcp"]
+  "include": [
+    "src",
+    "mcp"
+  ],
+  "exclude": [
+    "test",
+    "mcp/server.ts"
+  ]
 }

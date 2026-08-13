@@ -2,13 +2,15 @@
 
 八字排盘的核心算法，TypeScript 写的。输入出生时间，输出四柱、身强弱、格局、用神。
 
+[English](README.en.md)
+
 这是[知己排盘](https://zhijipaipan.com)的计算引擎，从生产环境里拆出来开源的部分。它只做计算，不生成解读文案，也不做任何预测。
 
 ```bash
-bun add zhiji-bazi     # 或者 npm install zhiji-bazi
+npm install zhiji-bazi     # 或者 bun add zhiji-bazi
 ```
 
-包里带编译好的 ESM JavaScript 和类型声明，Node 和 Bun 都能直接用。源码也一起打进去了。
+包里带编译好的 ESM JavaScript 和类型声明，Node 和 Bun 都能直接用。TypeScript 源码也一起打进去了。
 
 ```ts
 import { computeChart, displayString } from "zhiji-bazi";
@@ -55,17 +57,26 @@ const corrected = correctToTrueSolarTime({
 
 ## MCP server
 
-仓库自带一个 MCP server，AI agent 可以直接连上算盘。
+包里带一个 MCP server，AI agent 可以直接连上算盘。
 
-```bash
-bun run mcp/server.ts        # 默认监听 8787
+Claude Desktop、Cursor 这类启动子进程、走标准输入输出的客户端，配置里这样写：
+
+```json
+{
+  "mcpServers": {
+    "zhiji-bazi": {
+      "command": "npx",
+      "args": ["-y", "zhiji-bazi-mcp"]
+    }
+  }
+}
 ```
 
-一个工具 `bazi_compute`，输入支持公历、农历、直接给四柱三种方式，给了 `longitude` 就按真太阳时校正。默认限频每个 IP 每分钟 60 次，用 `MCP_CALLS_PER_MIN` 改。
+想要 HTTP 而不是标准输入输出，跑 `bun run mcp/server.ts`，默认监听 8787，每个 IP 每分钟限 60 次，用 `MCP_CALLS_PER_MIN` 改。
 
-`initialize` 返回的 `instructions` 字段里写了转述结果时该守的边界，接上就会进 agent 的上下文。
+两个入口都只有一个工具 `bazi_compute`，输入支持公历、农历、直接给四柱三种方式，给了 `longitude` 就按真太阳时校正。`initialize` 返回的 `instructions` 字段里写了转述结果时该守的边界，客户端会把它放进模型的上下文。
 
-不想自己跑的话，知己排盘有托管的端点，功能更全：
+不想自己跑的话，知己排盘有托管的端点，后面是完整引擎：
 
 ```
 https://zhijipaipan.com/bazi-api/mcp
@@ -98,6 +109,7 @@ https://api.szxishe.cn/mcp
 bun install
 bun test          # 15 个测试，覆盖历法、立春换年、晚子时、时差方程、端到端
 bun run typecheck
+bun run build
 ```
 
 ## License
