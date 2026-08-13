@@ -5,8 +5,10 @@
 这是[知己排盘](https://zhijipaipan.com)的计算引擎，从生产环境里拆出来开源的部分。它只做计算，不生成解读文案，也不做任何预测。
 
 ```bash
-bun add zhiji-bazi
+bun add github:AmsonntagChow/zhiji-bazi
 ```
+
+还没发到 npm，暂时从 GitHub 装。仓库里放的是 TypeScript 源码，没有编译产物，所以要用 Bun，或者用能直接吃 TS 的构建工具。Node 直接 require 用不了。
 
 ```ts
 import { computeChart, displayString } from "zhiji-bazi";
