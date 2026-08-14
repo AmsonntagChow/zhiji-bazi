@@ -29,8 +29,6 @@ console.log(r.yongShen.yongShen);     // metal
 
 ## Four layers, and you should trust them differently
 
-The four layers in this repository are not the same kind of thing, so it helps to keep them apart.
-
 **Layer one is the calendar and the four pillars.** Gregorian dates, lunar dates, solar terms, and the sexagenary cycle. There is one correct answer here and you can check it against astronomical data. The year pillar turns over at 立春 (start of spring) rather than on January 1st, the month pillar is bounded by solar terms rather than by lunar months, and three rules are offered for which day a late 子時 (23:00 to 01:00) belongs to.
 
 **Layer two is true solar time**, which is longitude correction plus the equation of time. There is one correct answer here too.
@@ -76,10 +74,11 @@ For an HTTP server instead, run `bun run mcp/server.ts`. It listens on port 8787
 
 Both entry points expose one tool, `bazi_compute`. It takes a Gregorian date, a lunar date, or the four pillars directly, and it applies true solar time when you pass a `longitude`. The `instructions` field returned by `initialize` describes the boundaries an agent should keep when it relays the result, and clients load that into the model's context.
 
-If you would rather not run anything, there is a hosted endpoint with the full engine behind it:
+If you would rather not run anything, there are hosted endpoints with the full engine behind them (the second one serves mainland China):
 
 ```
 https://zhijipaipan.com/bazi-api/mcp
+https://api.szxishe.cn/mcp
 ```
 
 ## Known limitations
