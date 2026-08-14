@@ -1,16 +1,29 @@
 # zhiji-bazi
 
-八字排盘的核心算法，TypeScript 写的。输入出生时间，输出四柱、身强弱、格局、用神。
+输入出生时间，输出四柱、身强弱、格局、用神。
+
+[![npm](https://img.shields.io/npm/v/zhiji-bazi)](https://www.npmjs.com/package/zhiji-bazi)
+[![license](https://img.shields.io/npm/l/zhiji-bazi)](LICENSE)
+[![types](https://img.shields.io/npm/types/zhiji-bazi)](src/index.ts)
 
 [English](README.en.md)
 
-这是[知己排盘](https://zhijipaipan.com)的计算引擎，从生产环境里拆出来开源的部分。它只做计算，不生成解读文案，也不做任何预测。
+这是[知己排盘](https://zhijipaipan.com)的计算引擎，从生产环境拆出来开源的部分。它只做计算，不生成解读文案，也不做任何预测。
+
+## 特性
+
+- **历法与四柱** — 公历、农历、节气、干支互转。立春换年、节气分月，晚子时的日柱归哪天给了三种规则
+- **真太阳时** — 经度校正加时差方程。时差方程全年在 -14 到 +16 分钟之间波动，足以让时柱错一位，很多排盘实现恰好漏掉它
+- **身强弱** — 按得令、得地、得势三要素打分
+- **格局与用神** — 定格、判成败、取用神，含调候
+- **MCP server** — stdio 和 HTTP 双入口，AI agent 一行配置连上排盘
+- **TypeScript** — 带类型声明和源码，Node / Bun 直接用，唯一运行时依赖是 lunar-javascript
+
+## 快速开始
 
 ```bash
 npm install zhiji-bazi     # 或者 bun add zhiji-bazi
 ```
-
-包里带编译好的 ESM JavaScript 和类型声明，Node 和 Bun 都能直接用。TypeScript 源码也一起打进去了。
 
 ```ts
 import { computeChart, displayString } from "zhiji-bazi";
@@ -27,13 +40,28 @@ console.log(r.pattern.pattern);       // zhengCai
 console.log(r.yongShen.yongShen);     // metal
 ```
 
+## API 一览
+
+| 函数 | 干什么 |
+| --- | --- |
+| `computeChart` | 一次算完：四柱 + 身强弱 + 格局 + 用神 |
+| `buildBaZiFromDate` / `buildBaZiFromPillars` | 只排四柱 / 从已知四柱建盘 |
+| `correctToTrueSolarTime` / `equationOfTime` | 真太阳时校正 / 时差方程 |
+| `determineStrength` | 身强弱三要素打分 |
+| `analyzePattern` | 定格与成败 |
+| `analyzeYongShen` | 用神与调候 |
+| `lunarComponents` | 公历转农历 |
+| `displayString` / `dayMaster` | 四柱文本 / 取日主 |
+
+类型声明齐全，其余导出看 [src/index.ts](src/index.ts)。
+
 ## 四层，可信度不一样
 
-**第一层，历法与四柱。** 公历、农历、节气、干支的换算。有唯一正确答案，可以拿天文数据核对。年柱以立春换年不以元旦，月柱以节气分界不以农历月，晚子时的日柱归哪天，给了三种规则。
+**第一层，历法与四柱。** 有唯一正确答案，可以拿天文数据核对。
 
-**第二层，真太阳时。** 经度校正加时差方程。也有唯一正确答案。
+**第二层，真太阳时。** 也有唯一正确答案。
 
-很多排盘实现只做了经度校正，漏掉时差方程，而时差方程全年在 -14 到 +16 分钟之间波动，时柱以两小时为一界，这十几分钟足以让时柱错一位。
+很多排盘实现只做了经度校正，漏掉时差方程，而时柱以两小时为一界，时差方程那十几分钟足以让时柱错一位。
 
 ```ts
 import { correctToTrueSolarTime, equationOfTime } from "zhiji-bazi";
@@ -49,9 +77,9 @@ const corrected = correctToTrueSolarTime({
 
 `tzOffsetMinutesStandard` 必须先剥离夏令时。夏令时只是把钟拨快了，不改变太阳的位置，用带夏令时的偏移会让标准子午线整体算错一个时区。
 
-**第三层，身强弱。** 按得令、得地、得势三要素打分。这一层开始有立场了。
+**第三层，身强弱。** 这一层开始有立场了。
 
-**第四层，格局与用神。** 定格、判成败、取用神。各流派口径差别很大，这里给的是一种算法口径。
+**第四层，格局与用神。** 各流派口径差别很大，这里给的是一种算法口径。
 
 ## MCP server
 
@@ -105,7 +133,7 @@ https://api.szxishe.cn/mcp
 
 ```bash
 bun install
-bun test          # 15 个测试，覆盖历法、立春换年、晚子时、时差方程、端到端
+bun test          # 覆盖历法、立春换年、晚子时、时差方程、端到端
 bun run typecheck
 bun run build
 ```

@@ -1,16 +1,29 @@
 # zhiji-bazi
 
-Core algorithms for BaZi (Chinese Four Pillars) charting, written in TypeScript. You give it a birth datetime, and it returns the four pillars, day-master strength, chart structure, and the useful god.
+You give it a birth datetime, and it returns the four pillars, day-master strength, chart structure, and the useful god.
+
+[![npm](https://img.shields.io/npm/v/zhiji-bazi)](https://www.npmjs.com/package/zhiji-bazi)
+[![license](https://img.shields.io/npm/l/zhiji-bazi)](LICENSE)
+[![types](https://img.shields.io/npm/types/zhiji-bazi)](src/index.ts)
 
 [中文文档](README.md)
 
 This is the calculation engine behind [知己排盘 (Zhiji Paipan)](https://zhijipaipan.com), extracted from production. It only computes. It does not write interpretations, and it does not predict anything.
 
+## Features
+
+- **Calendar and four pillars** — conversion between Gregorian dates, lunar dates, solar terms, and the sexagenary cycle. The year turns over at 立春 (start of spring), months are bounded by solar terms, and three rules are offered for which day a late 子時 (23:00 to 01:00) belongs to
+- **True solar time** — longitude correction plus the equation of time. That term swings between -14 and +16 minutes across the year, enough to move the hour pillar, and many implementations skip it
+- **Day-master strength** — scored from the three classical factors: the month branch, the roots in the branches, and the allies among the stems
+- **Chart structure and useful god** — structure detection, formation and breakage, useful-god selection with climate adjustment
+- **MCP server** — stdio and HTTP entry points, so an agent connects with one line of config
+- **TypeScript** — type declarations and source included, works in Node and Bun, with lunar-javascript as the only runtime dependency
+
+## Quick start
+
 ```bash
 npm install zhiji-bazi     # or bun add zhiji-bazi
 ```
-
-The package ships compiled ESM JavaScript and type declarations, so Node and Bun can both use it directly. The TypeScript source is included as well.
 
 ```ts
 import { computeChart, displayString } from "zhiji-bazi";
@@ -27,13 +40,28 @@ console.log(r.pattern.pattern);       // zhengCai
 console.log(r.yongShen.yongShen);     // metal
 ```
 
+## API overview
+
+| Function | What it does |
+| --- | --- |
+| `computeChart` | Everything in one call: four pillars + strength + structure + useful god |
+| `buildBaZiFromDate` / `buildBaZiFromPillars` | Four pillars only / build a chart from known pillars |
+| `correctToTrueSolarTime` / `equationOfTime` | True solar time correction / the equation of time |
+| `determineStrength` | Day-master strength from the three factors |
+| `analyzePattern` | Structure detection, formation and breakage |
+| `analyzeYongShen` | Useful god and climate adjustment |
+| `lunarComponents` | Gregorian to lunar conversion |
+| `displayString` / `dayMaster` | Chart as text / the day master |
+
+Type declarations cover everything; the full export list is in [src/index.ts](src/index.ts).
+
 ## Four layers, and you should trust them differently
 
-**Layer one is the calendar and the four pillars.** Gregorian dates, lunar dates, solar terms, and the sexagenary cycle. There is one correct answer here and you can check it against astronomical data. The year pillar turns over at 立春 (start of spring) rather than on January 1st, the month pillar is bounded by solar terms rather than by lunar months, and three rules are offered for which day a late 子時 (23:00 to 01:00) belongs to.
+**Layer one is the calendar and the four pillars.** There is one correct answer here and you can check it against astronomical data.
 
-**Layer two is true solar time**, which is longitude correction plus the equation of time. There is one correct answer here too.
+**Layer two is true solar time.** There is one correct answer here too.
 
-Many implementations do the longitude correction and skip the equation of time. That term swings between -14 and +16 minutes across the year, and since each hour pillar covers two hours, those minutes are enough to move the chart into the neighboring pillar.
+Many implementations do the longitude correction and skip the equation of time. Each hour pillar covers two hours, and those -14 to +16 minutes are enough to move the chart into the neighboring pillar.
 
 ```ts
 import { correctToTrueSolarTime, equationOfTime } from "zhiji-bazi";
@@ -49,7 +77,7 @@ const corrected = correctToTrueSolarTime({
 
 `tzOffsetMinutesStandard` must have daylight saving stripped out first. Daylight saving moves the clock, not the sun, so an offset that includes it puts the standard meridian a whole time zone off.
 
-**Layer three is day-master strength**, scored from the three classical factors: the month branch, the roots in the branches, and the allies among the stems. From here on the code takes a position.
+**Layer three is day-master strength.** From here on the code takes a position.
 
 **Layer four is the chart structure and the useful god.** Different schools read these very differently, and what you get here is one school's reading.
 
@@ -93,7 +121,7 @@ https://api.szxishe.cn/mcp
 
 ## What is not in this repository
 
-神煞 (symbolic stars), luck pillars and annual cycles, relationship charts, 纳音, geographic five elements, and any AI-written interpretation. For the full result, use [zhijipaipan.com](https://zhijipaipan.com) or the hosted MCP endpoint above.
+神煞 (symbolic stars), luck pillars and annual cycles, relationship charts, 纳音, geographic five elements, and any AI-written interpretation. For the full result, use [zhijipaipan.com](https://zhijipaipan.com) or the hosted MCP endpoints above.
 
 ## Disclaimer
 
@@ -105,7 +133,7 @@ Birth times are personal data. Every test and example in this repository uses a 
 
 ```bash
 bun install
-bun test          # 15 tests: calendar, spring boundary, late 子時, equation of time, end to end
+bun test          # calendar, spring boundary, late 子時, equation of time, end to end
 bun run typecheck
 bun run build
 ```
