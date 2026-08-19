@@ -2,6 +2,14 @@
   "name": "zhiji-bazi",
   "version": "0.2.1",
   "description": "八字排盘核心算法：历法与四柱、真太阳时、身强弱、格局、用神。BaZi (Chinese Four Pillars) core engine in TypeScript.",
+  "homepage": "https://zhijipaipan.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AmsonntagChow/zhiji-bazi.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AmsonntagChow/zhiji-bazi/issues"
+  },
   "type": "module",
   "license": "Apache-2.0",
   "mcpName": "com.zhijipaipan/zhiji-bazi",
