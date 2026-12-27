@@ -1,7 +1,7 @@
 import type { BaZi } from "../core/bazi.ts";
 import { hiddenStemWeights, seasonalElement } from "../core/bazi-tables.ts";
 import type { StrengthResult } from "../core/strength.ts";
-import { rootStrength } from "../derived/fortune-helpers.ts";
+import { dayRootGrade, rootStrength } from "../derived/fortune-helpers.ts";
 import { isClash } from "../derived/branch-relation-tables.ts";
 import {
   type Distribution, type Evidence, distribution as shiShenDistribution,
@@ -502,26 +502,28 @@ function determineCongPattern(bazi: BaZi, dayWX: WuXing, natalStems: TianGan[]):
   const wealthWX = overcomes(dayWX);
   const foodWX = generates(dayWX);
   const officerWX = controller(dayWX);
+  const branches = [bazi.yearPillar, bazi.monthPillar, bazi.dayPillar, bazi.hourPillar].map((p) => p.diZhi);
+  const rootLabel = dayRootGrade(dayMaster, branches) === "none" ? "日主无根" : "日主根弱";
 
   if (caiCount >= 2) {
     return makePatternResult({
       pattern: "congCai", isFormed: true, breakReason: null, patternGod: wealthWX,
       favorableElements: [wealthWX, foodWX], unfavorableElements: [printWX, dayWX],
-      description: "日主无根·从财",
+      description: `${rootLabel}·从财`,
     });
   }
   if (guanCount >= 2) {
     return makePatternResult({
       pattern: "congSha", isFormed: true, breakReason: null, patternGod: officerWX,
       favorableElements: [officerWX, wealthWX], unfavorableElements: [foodWX, printWX, dayWX],
-      description: "日主无根·从杀",
+      description: `${rootLabel}·从杀`,
     });
   }
   if (shiCount >= 2) {
     return makePatternResult({
       pattern: "congEr", isFormed: true, breakReason: null, patternGod: foodWX,
       favorableElements: [foodWX, wealthWX], unfavorableElements: [printWX, officerWX],
-      description: "日主无根·从儿",
+      description: `${rootLabel}·从儿`,
     });
   }
 
@@ -538,7 +540,7 @@ function determineCongPattern(bazi: BaZi, dayWX: WuXing, natalStems: TianGan[]):
   return makePatternResult({
     pattern: "congShi", isFormed: true, breakReason: null, patternGod: strongest.wx,
     favorableElements: [strongest.wx, generates(strongest.wx)], unfavorableElements: [printWX, dayWX],
-    description: `日主无根·从势（从${strongest.label}）`,
+    description: `${rootLabel}·从势（从${strongest.label}）`,
   });
 }
 

@@ -1,5 +1,6 @@
 /**
- * Multi-school 用神分析：每个派独立计算 yong 候选，由 AI 推荐层选择主用。
+ * Multi-school 用神分析：每个派给出 yong 候选，再由 pickPrimary 选默认主推。
+ * 扶抑派的首选直接取自主引擎 yongshen.ts，不是独立意见，别把各派当投票来数。
  *
  * 5 个流派 analyzer，每个返回 Optional<SchoolCandidate>:
  *   - 扶抑派 (FuYi): 看身强身弱，强则克泄弱则扶持
@@ -15,7 +16,10 @@ import type { WuXing } from "../models/wuxing.ts";
 import { wuxingOf as ganWuXing } from "../models/tiangan.ts";
 import { generates, generator, overcomes, controller, chineseOf as wxChinese } from "../models/wuxing.ts";
 import { hiddenStemWeights } from "./bazi-tables.ts";
-import { elementScores, analyzeYongShen } from "./yongshen.ts";
+import { dayRootGrade } from "../derived/fortune-helpers.ts";
+import {
+  elementScores, analyzeYongShen, YONGSHEN_STAGES, type YongShenResult, type YongShenStage,
+} from "./yongshen.ts";
 import { QTBJ_YONGSHEN } from "../data/qtbj-yongshen.ts";
 
 export type School = "扶抑" | "格局" | "调候" | "病药" | "顺势";
@@ -25,14 +29,15 @@ export interface SchoolCandidate {
   yong: WuXing;
   xi: WuXing | null;
   ji: WuXing | null;
-  confidence: number; // 0-1
+  /** 0-1，本派内部的把握程度。各派打分规则不同，不能跨派比大小，也不是准确率。 */
+  confidence: number;
   reason: string;
   conditions: string[]; // 触发的条件，便于审计
 }
 
 export interface MultiSchoolResult {
   candidates: SchoolCandidate[]; // 所有触发的派
-  primary: SchoolCandidate | null; // 算法层默认"主推"——AI 推荐层可覆盖
+  primary: SchoolCandidate | null; // 默认主推，规则见 pickPrimary
   rationale: string; // 为什么 primary 是这个
 }
 
@@ -327,8 +332,10 @@ export function analyzeShunShi(args: {
   scores: Record<WuXing, number>;
   totalScore: number;
   hasDayRoot: boolean;
+  /** 日主有中气或余气根，但没达到本派的强根标准。只影响文案。 */
+  hasWeakRoot?: boolean;
 }): SchoolCandidate[] {
-  const { dayElement, scores, totalScore, hasDayRoot } = args;
+  const { dayElement, scores, totalScore, hasDayRoot, hasWeakRoot = false } = args;
 
   const sortedScores = Object.entries(scores).sort(([, a], [, b]) => b - a);
   const top = sortedScores[0]!;
@@ -399,7 +406,7 @@ export function analyzeShunShi(args: {
   } else if (!hasDayRoot && topRatio >= 0.50) {
     out.push({
       school: "顺势", yong: topWx, xi: null, ji: null,
-      confidence: 0.75, reason: `从弱格：日主无根，${wxChinese(topWx)}占${(topRatio*100).toFixed(0)}%顺其势`,
+      confidence: 0.75, reason: `从弱格：${hasWeakRoot ? "日主只有弱根，未达本派强根标准" : "日主无根"}，${wxChinese(topWx)}占${(topRatio*100).toFixed(0)}%顺其势`,
       conditions: ["congRuo"],
     });
     out.push({
@@ -438,7 +445,7 @@ export function analyzeMultiSchool(args: {
   const scores = elementScores({ allPillars, monthBranch });
   const totalScore = (Object.values(scores) as number[]).reduce((a, b) => a + b, 0);
 
-  // 检查日主有根
+  // 本派强根标准：任一地支本气(权重 ≥5)为日主同类或印星
   const hasDayRoot = (() => {
     for (const p of allPillars) {
       for (const { stem, weight } of hiddenStemWeights(p.diZhi)) {
@@ -453,30 +460,81 @@ export function analyzeMultiSchool(args: {
   candidates.push(...analyzeGeJu({ dayMaster, monthBranch, allPillars, scores, totalScore, patternName, patternFormed }));
   candidates.push(...analyzeTiaoHou({ dayMaster, monthBranch, scores, totalScore }));
   candidates.push(...analyzeBingYao({ dayElement, scores, totalScore, isStrong, allPillars }));
-  candidates.push(...analyzeShunShi({ dayElement, scores, totalScore, hasDayRoot }));
+  candidates.push(...analyzeShunShi({ dayElement, scores, totalScore, hasDayRoot, hasWeakRoot: dayRootGrade(dayMaster, allPillars.map((p) => p.diZhi)) !== "none" }));
 
-  // 算法层 deterministic pick: 优先级 顺势 > 调候 > 格局 > 病药 > 扶抑
   const primary = pickPrimary(candidates);
-  const rationale = primary
-    ? `${candidates.length} 派候选，按优先级规则 (顺势>调候>格局>病药>扶抑) 选 ${primary.school}派 (conf=${primary.confidence.toFixed(2)})`
-    : "无任一派触发";
+  const rationale = !primary
+    ? "无任一派触发"
+    : primary.school === "顺势"
+      ? `${candidates.length} 个候选，顺势派达到 ${SHUNSHI_OVERRIDE}，以顺势派为主推`
+      : `${candidates.length} 个候选，顺势派未达到 ${SHUNSHI_OVERRIDE}，主推沿用主引擎的取用`;
 
   return { candidates, primary, rationale };
 }
 
-/** Deterministic primary picker（极保守：默认扶抑，仅极强证据下 override） */
+/** 顺势派达到这个分数（两气成象或极旺的从强格）才覆盖主引擎。 */
+const SHUNSHI_OVERRIDE = 0.80;
+
+/**
+ * 选默认主推：顺势派达到 SHUNSHI_OVERRIDE 就用顺势派，否则用扶抑派首选，也就是主引擎的结果。
+ *
+ * 调候派不在这里覆盖：它的分数只看所需五行的占比，不看月份寒热，春秋月也会给高分。
+ * 真正的寒暑盘由主引擎 yongshen.ts 的「调候优先」分支处理。
+ */
 export function pickPrimary(candidates: SchoolCandidate[]): SchoolCandidate | null {
-  if (candidates.length === 0) return null;
-  const byKind = (k: School) => candidates.find(c => c.school === k);
+  const byKind = (k: School) => candidates.find((c) => c.school === k);
+  const shunShi = byKind("顺势");
+  if (shunShi && shunShi.confidence >= SHUNSHI_OVERRIDE) return shunShi;
+  return byKind("扶抑") ?? candidates[0] ?? null;
+}
 
-  // 顺势 conf ≥ 0.80 (真从格/两气成象) → override
-  const ss = byKind("顺势");
-  if (ss && ss.confidence >= 0.80) return ss;
+export interface SchoolNote {
+  school: School;
+  yong: WuXing;
+  /** 是否和最终用神相同 */
+  agrees: boolean;
+  /** 相同时说明依据，不同时说明主引擎为什么没有采用 */
+  reason: string;
+}
 
-  // 调候 conf ≥ 0.90 (极寒/极热 火<10% or 水<10%) → override
-  const th = byKind("调候");
-  if (th && th.confidence >= 0.90) return th;
+export interface SelectionNote {
+  stage: YongShenStage;
+  method: string;
+  summary: string;
+  schools: SchoolNote[];
+  confidenceNote: string;
+}
 
-  // 格局 / 病药 / 默认 → 走扶抑 (baseline 已涵盖这些 logic)
-  return byKind("扶抑") ?? candidates[0]!;
+const STAGE_LABEL: Record<YongShenStage, string> = {
+  调候: "调候", 格局: "格局", 顺势: "从格", 病药扶抑: "病药和扶抑",
+};
+
+/**
+ * 说明主引擎的用神在哪一步定下，以及其他流派的首选为什么没有采用。
+ * 原因来自主引擎的判断记录，不另行推测。扶抑派首选就是主引擎结果，所以不列为独立一派。
+ */
+export function explainSelection(candidates: readonly SchoolCandidate[], result: YongShenResult): SelectionNote {
+  const order = (stage: YongShenStage): number => YONGSHEN_STAGES.indexOf(stage);
+  const schools: SchoolNote[] = [];
+  for (const school of ["调候", "格局", "顺势", "病药"] as const) {
+    const head = candidates.find((c) => c.school === school && !c.reason.startsWith("alt:"));
+    if (!head) continue;
+    const stage: YongShenStage = school === "病药" ? "病药扶抑" : school;
+    const agrees = head.yong === result.yongShen;
+    let reason: string;
+    if (agrees) reason = head.reason;
+    else if (order(stage) > order(result.stage)) {
+      reason = `主引擎在${STAGE_LABEL[result.stage]}这一步已经定下用神，没有再往后判断`;
+    } else if (stage === result.stage) {
+      reason = `主引擎在这一步用的是「${result.method}」，和本派的「${head.reason}」取法不同`;
+    } else reason = result.notTaken[stage] ?? "主引擎没有采用这一步";
+    schools.push({ school, yong: head.yong, agrees, reason });
+  }
+  return {
+    stage: result.stage,
+    method: result.method,
+    summary: `主引擎依次看调候、格局、从格、病药和扶抑，先满足的先用。本盘在${STAGE_LABEL[result.stage]}这一步定下，依据是「${result.method}」，用神为${wxChinese(result.yongShen)}。`,
+    schools,
+    confidenceNote: "confidence 是各派内部的把握程度，各派打分规则不同，不能跨派比较，也不是准确率。分数最高的候选不等于更合适的用神。",
+  };
 }

@@ -15,8 +15,11 @@ export function patternYongText(args: {
   wealthWX: WuXing;
   officerWX: WuXing;
   printWX: WuXing;
+  /** 格神五行是否出现在年、月、时干。没透时文案只能说「藏」。 */
+  godRevealed: boolean;
 }): { method: string; disease: string; medicine: string; reasoning: string } {
-  const { pattern, isStrong, yong, dayWX, foodWX, wealthWX, officerWX, printWX } = args;
+  const { pattern, isStrong, yong, dayWX, foodWX, wealthWX, officerWX, printWX, godRevealed } = args;
+  const state = (god: string, revealed: string) => (godRevealed ? revealed : `${god}藏而未透`);
   const patName = PatternEngine.patternLabel(pattern);
   const strengthTag = isStrong ? "身强" : "身弱";
   const role = shiShenRoleLabel(yong, dayWX);
@@ -26,14 +29,14 @@ export function patternYongText(args: {
       if (role === "食伤") {
         return {
           method: `${patName}·食神制杀`,
-          disease: "七杀透旺，日主有力担之",
+          disease: `${state("七杀", "七杀透旺")}，日主有力担之`,
           medicine: `${wxChinese(yong)}（${role}）制杀，以才艺规则化压力`,
           reasoning: `用神${wxChinese(yong)}：身强七杀，食神制杀成权`,
         };
       }
       return {
         method: `${patName}·杀重身强`,
-        disease: "七杀透，日主有力",
+        disease: `${state("七杀", "七杀透")}，日主有力`,
         medicine: `${wxChinese(yong)}（${role}）应对杀气，稳住身强担杀之局`,
         reasoning: `用神${wxChinese(yong)}：身强七杀，借${role}调衡压力`,
       };
@@ -65,14 +68,14 @@ export function patternYongText(args: {
       if (role === "财") {
         return {
           method: `${patName}·财官并美`,
-          disease: "正官透清，日主有力",
+          disease: `${state("正官", "正官透清")}，日主有力`,
           medicine: `${wxChinese(yong)}（${role}）生官护格，身强担官`,
           reasoning: `用神${wxChinese(yong)}：身强正官喜财生`,
         };
       }
       return {
         method: `${patName}·身强用${role}`,
-        disease: "正官透清，日主有力",
+        disease: `${state("正官", "正官透清")}，日主有力`,
         medicine: `${wxChinese(yong)}（${role}）护持官格`,
         reasoning: `用神${wxChinese(yong)}：身强正官借${role}成局`,
       };
@@ -80,14 +83,14 @@ export function patternYongText(args: {
       if (role === "印") {
         return {
           method: `${patName}·官印相生`,
-          disease: "正官透压身，日主力薄",
+          disease: `${state("正官", "正官透压身")}，日主力薄`,
           medicine: `${wxChinese(yong)}（${role}）化官生身，化约束为名誉`,
           reasoning: `用神${wxChinese(yong)}：身弱官重，印通关`,
         };
       }
       return {
         method: `${patName}·身弱用${role}`,
-        disease: "正官透压身，日主力薄",
+        disease: `${state("正官", "正官透压身")}，日主力薄`,
         medicine: `${wxChinese(yong)}（${role}）承接官气，缓解约束压力`,
         reasoning: `用神${wxChinese(yong)}：身弱官重，借${role}周旋`,
       };
@@ -96,7 +99,7 @@ export function patternYongText(args: {
       if (role === "财") {
         return {
           method: `${patName}·伤官生财`,
-          disease: "伤官透旺，日主有余",
+          disease: `${state("伤官", "伤官透旺")}，日主有余`,
           medicine: `${wxChinese(yong)}（${role}）承接伤官之气，才华化资源`,
           reasoning: `用神${wxChinese(yong)}：身强伤官，顺流生财`,
         };
@@ -111,7 +114,7 @@ export function patternYongText(args: {
       }
       return {
         method: `${patName}·身强用${role}`,
-        disease: "伤官透秀，身强有余",
+        disease: `${state("伤官", "伤官透秀")}，身强有余`,
         medicine: `${wxChinese(yong)}（${role}）疏导伤官之气`,
         reasoning: `用神${wxChinese(yong)}：身强伤官，以${role}顺势调衡`,
       };
@@ -135,14 +138,14 @@ export function patternYongText(args: {
       if (role === "财") {
         return {
           method: `${patName}·食神生财`,
-          disease: "食神透旺，身强有余",
+          disease: `${state("食神", "食神透旺")}，身强有余`,
           medicine: `${wxChinese(yong)}（${role}）承接食神之秀`,
           reasoning: `用神${wxChinese(yong)}：身强食神，食生财顺流`,
         };
       }
       return {
         method: `${patName}·身强用${role}`,
-        disease: "食神透秀，身强有余",
+        disease: `${state("食神", "食神透秀")}，身强有余`,
         medicine: `${wxChinese(yong)}（${role}）疏导食神之秀`,
         reasoning: `用神${wxChinese(yong)}：身强食神，以${role}承接才华`,
       };
@@ -182,7 +185,7 @@ export function patternYongText(args: {
       }
       return {
         method: `${patName}·身强用${role}`,
-        disease: "印透身强",
+        disease: godRevealed ? "印透身强" : "印星藏而未透，身强",
         medicine: `${wxChinese(yong)}（${role}）疏导印旺之势`,
         reasoning: `用神${wxChinese(yong)}：印旺身强，借${role}调衡`,
       };
@@ -198,7 +201,7 @@ export function patternYongText(args: {
       }
       return {
         method: `${patName}·身弱用${role}`,
-        disease: "印透生身，日主得助",
+        disease: `${state("印星", "印透生身")}，日主得助`,
         medicine: `${wxChinese(yong)}（${role}）生身扶弱`,
         reasoning: `用神${wxChinese(yong)}：印弱身轻，借${role}扶日主`,
       };
@@ -208,23 +211,23 @@ export function patternYongText(args: {
       if (role === "食伤") {
         return {
           method: `${patName}·食伤生财`,
-          disease: "财透身强，食伤为源",
+          disease: godRevealed ? "财透身强，食伤为源" : "财星藏而未透，身强以食伤为源",
           medicine: `${wxChinese(yong)}（${role}）生财，才气换资产`,
           reasoning: `用神${wxChinese(yong)}：身强取食伤生财`,
         };
       }
       return {
         method: `${patName}·身强用${role}`,
-        disease: "财透身强，担运自如",
+        disease: godRevealed ? "财透身强，担运自如" : "财星藏而未透，身强担运自如",
         medicine: `${wxChinese(yong)}（${role}）护持财局`,
-        reasoning: `用神${wxChinese(yong)}：身强财透，借${role}成事`,
+        reasoning: `用神${wxChinese(yong)}：身强${godRevealed ? "财透" : "财藏"}，借${role}成事`,
       };
     case "zhengCai:false":
     case "pianCai:false":
       if (role === "官杀") {
         return {
           method: `${patName}·财官相生`,
-          disease: "财透旺但身弱，取官杀制身反制化",
+          disease: `${state("财星", "财透旺")}但身弱，取官杀制身反制化`,
           medicine: `${wxChinese(yong)}（${role}）泄财而制身`,
           reasoning: `用神${wxChinese(yong)}：身弱取官杀理序`,
         };
@@ -232,7 +235,7 @@ export function patternYongText(args: {
       if (role === "印") {
         return {
           method: `${patName}·印护日主`,
-          disease: "财透旺压身，日主靠印星养气扶根",
+          disease: godRevealed ? "财透旺压身，日主靠印星养气扶根" : "财星藏而未透，身弱需印星养气扶根",
           medicine: `${wxChinese(yong)}（${role}）生日主，把财的压力化为吸收资源`,
           reasoning: `用神${wxChinese(yong)}：身弱取印生身扶日主`,
         };

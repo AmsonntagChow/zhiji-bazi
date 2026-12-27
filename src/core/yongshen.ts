@@ -10,9 +10,18 @@ import { hiddenStemWeights } from "./bazi-tables.ts";
 import { determineStrength, type StrengthLevel, type StrengthResult } from "./strength.ts";
 import { PatternEngine, type Pattern } from "../schools/pattern-engine.ts";
 import { compositeYongText, patternYongText } from "./yongshen-text.ts";
-import { deriveXiJiChou, explainXiJiChou, type YongShenBranch } from "./yongshen-helpers.ts";
+import { dayRootGrade } from "../derived/fortune-helpers.ts";
+import { deriveXiJiChou, explainXiJiChou, shiShenRoleLabel, type YongShenBranch } from "./yongshen-helpers.ts";
+
+/** 主引擎的判断顺序，先满足的先用。 */
+export const YONGSHEN_STAGES = ["调候", "格局", "顺势", "病药扶抑"] as const;
+export type YongShenStage = (typeof YONGSHEN_STAGES)[number];
 
 export interface YongShenResult {
+  /** 用神在哪一步定下 */
+  stage: YongShenStage;
+  /** 在此之前的步骤为什么没有采用。只记录实际判断过的步骤。 */
+  notTaken: Partial<Record<YongShenStage, string>>;
   yongShen: WuXing;
   xiShen: WuXing;
   jiShen: WuXing;
@@ -115,6 +124,9 @@ export function analyzeYongShen(args: {
   }
 
   const tiaohou = tiaohouElement(dayMaster, monthBranch);
+  // 以下两项只供文案用，不参与取用
+  const revealed = (wx: WuXing): boolean => allPillars.some((p, i) => i !== 2 && ganWuXing(p.tianGan) === wx);
+  const rootGrade = dayRootGrade(dayMaster, allPillars.map((p) => p.diZhi));
 
   const oversaturated = (() => {
     const primary: Record<WuXing, number> = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
@@ -129,6 +141,11 @@ export function analyzeYongShen(args: {
     if ((sorted[1]?.value ?? 0) >= top.value) return null;
     return top.wx;
   })();
+
+  // 取用过程记录，只供解释用，不参与判定
+  let stage: YongShenStage = "调候";
+  const notTaken: YongShenResult["notTaken"] = {};
+  const percent = (value: number): string => `${((value / Math.max(totalScore, 1)) * 100).toFixed(1)}%`;
 
   // 中和盘文案口径(D40,用户定):level=balanced 时所有输出文案里的「身弱/身强」
   // 统一改「中和偏弱/中和偏强」——强弱标是中和、注解却自称身弱的术语打架(E2E 抓出)到此收口。
@@ -167,6 +184,8 @@ export function analyzeYongShen(args: {
       oversaturated,
     });
     return {
+      stage,
+      notTaken,
       yongShen: yong,
       xiShen: xi,
       jiShen: ji,
@@ -221,10 +240,18 @@ export function analyzeYongShen(args: {
       oversaturated: null,
       dayMasterIsStrong: strength.isStrong,
     });
-    const disease = isExtremeCold
-      ? `${zhiChinese(monthBranch)}月寒极，原局无火难以展动`
-      : `${zhiChinese(monthBranch)}月燥极，原局无水难以滋润`;
+    const climate = `${zhiChinese(monthBranch)}月${isExtremeCold ? "寒极" : "燥极"}`;
+    const effect = isExtremeCold ? "难以展动" : "难以滋润";
+    const isAbsent = scores[yong] === 0;
+    const disease = isAbsent
+      ? `${climate}，原局无${wxChinese(yong)}${effect}`
+      : `${climate}，原局有${wxChinese(yong)}而不足，${effect}`;
+    const share = isAbsent
+      ? ""
+      : `（${wxChinese(yong)}占 ${((scores[yong] / Math.max(totalScore, 1)) * 100).toFixed(1)}%，低于 20% 的调候线）`;
     return {
+      stage,
+      notTaken,
       yongShen: yong,
       xiShen: xi,
       jiShen: ji,
@@ -234,9 +261,19 @@ export function analyzeYongShen(args: {
       method: `调候优先（${isExtremeCold ? "极寒" : "极热"}）`,
       disease,
       medicine: `${wxChinese(yong)}调候，优先于一切扶抑`,
-      reasoning: `用神${wxChinese(yong)}：${disease}，${wxChinese(yong)}调候压过扶抑`,
+      reasoning: `用神${wxChinese(yong)}：${disease}${share}，${wxChinese(yong)}调候压过扶抑`,
     };
   }
+
+  notTaken["调候"] = (() => {
+    const month = zhiChinese(monthBranch);
+    if (!isWinterMonth && !isSummerMonth) return `${month}月不在寒暑月（巳午未、亥子丑）之列`;
+    const need: WuXing = isWinterMonth ? "fire" : "water";
+    if (dayElement === need) return `日主本身属${wxChinese(need)}，不再单独用${wxChinese(need)}调候`;
+    if (scores[need] >= totalScore * 0.20) return `${wxChinese(need)}占 ${percent(scores[need])}，没有低于 20% 的调候线`;
+    return `主引擎的调候表在${month}月取${tiaohou === null ? "不出用神" : wxChinese(tiaohou)}，不按${wxChinese(need)}调候`;
+  })();
+  stage = "格局";
 
   const pat = PatternEngine.analyze({ bazi: baseBazi, strength });
   const maxElementRatio = Math.max(...WUXING_CODES.map((wx) => scores[wx])) / Math.max(totalScore, 1);
@@ -268,6 +305,12 @@ export function analyzeYongShen(args: {
       return false;
     })();
 
+    if (forbidden.has(patYong)) {
+      notTaken["格局"] = `按格局可取${wxChinese(patYong)}（${shiShenRoleLabel(patYong, dayElement)}），但日主按偏${strength.isStrong ? "强" : "弱"}论，不宜再${strength.isStrong ? "生扶" : "克耗"}`;
+    } else if (imbalanceSkip) {
+      notTaken["格局"] = `按格局可取${wxChinese(patYong)}（${shiShenRoleLabel(patYong, dayElement)}），但盘中各五行的力量对比不支持`;
+    }
+
     if (!forbidden.has(patYong) && !imbalanceSkip) {
       const text = patternYongText({
         pattern: pat.pattern,
@@ -278,6 +321,7 @@ export function analyzeYongShen(args: {
         wealthWX: wealthElement,
         officerWX: officerElement,
         printWX: printElement,
+        godRevealed: pat.patternGod === null || revealed(pat.patternGod as WuXing),
       });
       return result(
         patYong,
@@ -309,6 +353,15 @@ export function analyzeYongShen(args: {
     );
   }
 
+  notTaken["格局"] ??= !pat.isFormed
+    ? `格局未成${pat.breakReason ? `（${pat.breakReason}）` : ""}`
+    : pat.pattern === "jianLu"
+      ? "建禄格不直接从格局取用"
+      : extremeImbalance
+        ? `单一五行占 ${percent(maxElementRatio * totalScore)}，超过 35%，先处理偏重`
+        : "格局没有给出可用的五行";
+  stage = "顺势";
+
   const supportRatio = (dayScore + printScore) / Math.max(totalScore, 1);
   // R5(2026-05-29 从格审计): 从弱/从强 一律以格局层(pat, 已按子平根质地修正)为准，
   // 不再独立用 supportRatio/根 重判 —— 彻底消除「格局 vs 用神」术语打架。
@@ -329,7 +382,11 @@ export function analyzeYongShen(args: {
       { type: "congWeak" },
       true,
       jia ? "假从弱格" : "从弱格",
-      jia ? `日主虚透无本气根，局势归向${wxChinese(strongest)}` : "日主极弱无根，无法自立",
+      rootGrade === "solid"
+        ? `日主虽有本气根，仍不足以自立，局势归向${wxChinese(strongest)}`
+        : jia
+          ? `日主虚透无本气根，局势归向${wxChinese(strongest)}`
+          : rootGrade === "weak" ? "日主极弱，只有弱根，无法自立" : "日主极弱无根，无法自立",
       `顺势从${wxChinese(strongest)}，不逆其势`,
       `用神${wxChinese(strongest)}：日主无力自立，顺从命局最旺的${wxChinese(strongest)}${jia ? "（假从）" : ""}`,
     );
@@ -346,6 +403,9 @@ export function analyzeYongShen(args: {
       `用神${wxChinese(yong)}：日主极旺，顺其旺势`,
     );
   }
+
+  notTaken["顺势"] = "格局层没有判为从格或专旺格";
+  stage = "病药扶抑";
 
   if (!strength.isStrong && (pat.pattern === "zhengYin" || pat.pattern === "pianYin") && wealthScore >= dayScore && wealthScore >= printScore) {
     const yong = dayElement;
@@ -390,6 +450,8 @@ export function analyzeYongShen(args: {
       (dayMaster === "geng" || dayMaster === "xin")
       && (monthBranch === "zi" || monthBranch === "hai" || monthBranch === "chou");
     if (isJinShuiShangGuan) {
+      stage = "格局";
+      delete notTaken["格局"];
       return result(
         officerElement,
         { type: "pattern", payload: PatternEngine.patternLabel(pat.pattern) },
@@ -428,7 +490,7 @@ export function analyzeYongShen(args: {
       } else if (wealthScore >= totalScore * 0.10) {
         yong = foodElement;
         methodText = "病药·禄劫格食伤通关";
-        diseaseText = `${PatternEngine.patternLabel(pat.pattern)}身强，财透但无食伤通关，直接用财易被比劫夺`;
+        diseaseText = `${PatternEngine.patternLabel(pat.pattern)}身强，${wealthTransparent ? "财透但" : "财星藏而未透，且"}${foodScore === 0 ? "无食伤通关" : "食伤太弱难以通关"}，直接用财易被比劫夺`;
         medicineText = `${wxChinese(foodElement)}（食伤）通关，化比劫为才华再生财`;
       } else if (officerScore >= totalScore * 0.10) {
         yong = officerElement;

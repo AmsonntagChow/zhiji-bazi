@@ -7,6 +7,20 @@ import { wuxingOf as ganWuXing } from "../models/tiangan.ts";
 import type { DiZhi } from "../models/dizhi.ts";
 import { hiddenStemWeights } from "../core/bazi-tables.ts";
 
+/** 日主在四支里的根：none=没有同五行藏干，weak=只有中气或余气，solid=至少一个本气根。只供文案用，不参与判定。 */
+export function dayRootGrade(dayMaster: TianGan, branches: readonly DiZhi[]): "none" | "weak" | "solid" {
+  const dayWX = ganWuXing(dayMaster);
+  let grade: "none" | "weak" | "solid" = "none";
+  for (const branch of branches) {
+    for (const { stem, weight } of hiddenStemWeights(branch)) {
+      if (ganWuXing(stem) !== dayWX) continue;
+      if (weight >= 5) return "solid";
+      grade = "weak";
+    }
+  }
+  return grade;
+}
+
 /**
  * 根气强度（任氏滴天髓口径）：
  * 本气根（坐支同气，weight ≥ 5） = 3.0
