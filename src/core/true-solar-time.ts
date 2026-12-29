@@ -11,12 +11,14 @@
  *
  * 时柱以两小时为一界，时差方程本身就有正负 16 分钟，单独一项就足以跨过时柱边界。
  */
+import { dateFromLocalTZ } from "./time-utils.ts";
 
 /**
  * 时差方程（Equation of Time，单位分钟）。
  *
  * 地球椭圆轨道加黄赤交角引起的真太阳时与地方平时之差，全年在 -14 到 +16 分钟之间波动。
- * 采用 Spencer 1971 简化式，精度约正负 15 秒，对排盘足够。
+ * 采用三角函数近似式。跟天文历表比，1930 到 2030 年最大差约 1 分钟，
+ * 所以离时辰交界不到 1 分钟的出生时间，两边都有可能。
  */
 export function equationOfTime(date: Date): number {
   const dayOfYear = computeDayOfYear(date);
@@ -48,12 +50,25 @@ export function trueSolarTimeOffset(args: {
   return longitudeCorrection + equationOfTime(args.date);
 }
 
-/** 把当地法定时间校正为真太阳时，返回新的 Date。 */
-export function correctToTrueSolarTime(args: {
-  date: Date;
-  longitude: number;
-  tzOffsetMinutesStandard: number;
-}): Date {
+/**
+ * 把当地法定时间校正为真太阳时，返回新的 Date。
+ *
+ * 传 `timeZone`：返回的 Date 按这个时区读，钟面就是真太阳时。夏令时在内部处理，推荐用这个。
+ *
+ * 传 `tzOffsetMinutesStandard`：返回的 Date 要按这个固定偏移读。出生在夏令时期间，又拿去按
+ * IANA 时区读（computeChart 就是这样读的），钟面会多出一小时。
+ */
+export function correctToTrueSolarTime(
+  args: { date: Date; longitude: number } & ({ timeZone: string } | { tzOffsetMinutesStandard: number }),
+): Date {
+  if ("timeZone" in args) {
+    // 真太阳时 = 世界时 + 经度 × 4 分钟 + 时差方程，跟当地用什么钟没有关系
+    const t = new Date(args.date.getTime() + (args.longitude * 4 + equationOfTime(args.date)) * 60_000);
+    return dateFromLocalTZ(
+      { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate(), hour: t.getUTCHours(), minute: t.getUTCMinutes(), second: t.getUTCSeconds() },
+      args.timeZone,
+    );
+  }
   const offsetMinutes = trueSolarTimeOffset({
     longitude: args.longitude,
     tzOffsetMinutesStandard: args.tzOffsetMinutesStandard,

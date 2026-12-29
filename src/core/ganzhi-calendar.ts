@@ -18,7 +18,7 @@ import {
 } from "./solar-term-data.ts";
 import {
   type LocalComponents,
-  addDaysInTZ, dateFromLocalTZ, dayDiffInTZ,
+  addDaysInTZ, dateFromLocalTZ,
   localComponents, startOfDayInTZ,
 } from "./time-utils.ts";
 
@@ -102,16 +102,17 @@ export function monthPillar(yearStem: TianGan, lunarMonth: number): Pillar {
 /**
  * Get the Date of solar term `index` (0-11) in `year`.
  *
- * **重要**：节气表数据是 CST（UTC+8）原始值，必须始终在 Asia/Shanghai 解释。
+ * **重要**：节气表数据是固定的 UTC+8 原始值，返回绝对时刻。
  * 不接受 tz 参数 — 传 user tz 会让海外盘（如 Adele in London）错算 1 个月.
- * Swift 原版用 hardcoded `chineseCalendar`（Asia/Shanghai）实现这一行为.
+ * 也不能按 Asia/Shanghai 解释:1919、1940–49、1986–91 中国实行过夏令时(UTC+9),
+ * 按那个时区解会把夏天的节气整体提前 1 小时。
  */
 export function solarTermDate(year: number, index: number): Date | undefined {
   const yearTerms = SOLAR_TERM_DATA[year];
   if (!yearTerms || !yearTerms[index]) return undefined;
   const t = yearTerms[index] as SolarTermTuple;
   const [m, d, h, mm] = t;
-  return dateFromLocalTZ({ year, month: m, day: d, hour: h, minute: mm, second: 0 }, DEFAULT_TZ);
+  return new Date(Date.UTC(year, m - 1, d, h - 8, mm));
 }
 
 // MARK: - approximateLunarMonth (节气月)
@@ -201,12 +202,12 @@ export function dayPillar(
   tz: string = DEFAULT_TZ,
   zishiRule: ZishiRule = "sameDay",
 ): Pillar {
-  const startOfDay = effectiveDayStart(date, tz, zishiRule);
-  const refDate = dateFromLocalTZ(
-    { year: REF_YEAR, month: REF_MONTH, day: REF_DAY }, tz,
+  // 直接数公历日期,不取「当地零点」:夏令时从零点起拨的那天没有零点(中国 1949-05-01、
+  // 巴西每年一次),取零点会落到前一天,日柱就少一天。
+  const c = localComponents(effectiveDateForZishiBoundary(date, tz, zishiRule), tz);
+  const days = Math.round(
+    (Date.UTC(c.year, c.month - 1, c.day) - Date.UTC(REF_YEAR, REF_MONTH - 1, REF_DAY)) / 86_400_000,
   );
-  const refStart = startOfDayInTZ(refDate, tz);
-  const days = dayDiffInTZ(refStart, startOfDay, tz);
   const idx = ((REF_DAY_SEXAGENARY + days) % 60 + 60) % 60;
   return pillarFromSexagenaryIndex(idx);
 }
@@ -252,18 +253,22 @@ export interface FourPillars {
 
 /**
  * Get all four pillars for a given Date in the supplied IANA timezone.
- * Uses zishiRule for both year/month resolution (effectiveDate) and day/hour pillar.
  * Default zishiRule="sameDay" (matches engine default after Phase 11).
+ *
+ * 两个时刻要分开:
+ *   date     钟面时刻,开了真太阳时就是校正后的。日柱、时柱看它。
+ *   instant  真实出生的那一刻。年柱、月柱看它:节气是绝对时刻,跟当地用什么钟、
+ *            晚子时归哪天都没有关系。缺省等于 date。
  */
 export function fourPillars(
   date: Date,
   tz: string = DEFAULT_TZ,
   zishiRule: ZishiRule = "sameDay",
+  instant: Date = date,
 ): FourPillars {
-  const effective = effectiveDateForZishiBoundary(date, tz, zishiRule);
-  const gzYear = ganZhiYear(effective, tz);
+  const gzYear = ganZhiYear(instant, tz);
   const yp = yearPillar(gzYear);
-  const lunarMonth = approximateLunarMonth(effective, tz);
+  const lunarMonth = approximateLunarMonth(instant, tz);
   const mp = monthPillar(yp.tianGan, lunarMonth);
   const dp = dayPillar(date, tz, zishiRule);
   const c = localComponents(date, tz);

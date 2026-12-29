@@ -14,6 +14,8 @@ import { type BaZi, DEFAULT_MANUAL } from "./bazi.ts";
 
 export interface BuildBaZiArgs {
   birthDate: Date;
+  /** 真实出生的那一刻(没有真太阳时校正),缺省等于 birthDate */
+  birthInstant?: Date;
   timeZone: string;
   zishiRule?: ZishiRule;
   isMale?: boolean | null;
@@ -24,13 +26,14 @@ export interface BuildBaZiArgs {
 /** Build BaZi from solar/lunar (date) input. */
 export function buildBaZiFromDate(args: BuildBaZiArgs): BaZi {
   const rule = args.zishiRule ?? "sameDay";
-  const pillars = fourPillars(args.birthDate, args.timeZone, rule);
+  const pillars = fourPillars(args.birthDate, args.timeZone, rule, args.birthInstant ?? args.birthDate);
   return {
     yearPillar: pillars.year,
     monthPillar: pillars.month,
     dayPillar: pillars.day,
     hourPillar: pillars.hour,
     birthDate: args.birthDate,
+    birthInstant: args.birthInstant ?? args.birthDate,
     birthTimeZoneID: args.timeZone,
     birthDateInputMode: args.birthDateInputMode ?? "solar",
     birthCity: args.birthCity ?? null,

@@ -64,18 +64,16 @@ console.log(r.yongShen.yongShen);     // metal
 很多排盘实现只做了经度校正，漏掉时差方程，而时柱以两小时为一界，时差方程那十几分钟足以让时柱错一位。
 
 ```ts
-import { correctToTrueSolarTime, equationOfTime } from "zhiji-bazi";
+import { computeChart, correctToTrueSolarTime } from "zhiji-bazi";
 
 // 乌鲁木齐用北京时间，真太阳时比钟表早两小时以上
-const corrected = correctToTrueSolarTime({
-  date: new Date("2000-01-01T04:00:00Z"),
-  longitude: 87.6,
-  tzOffsetMinutesStandard: 480,  // 必须是剥离夏令时之后的标准偏移
-});
+const birthInstant = new Date("2000-01-01T04:00:00Z");
+const birthDate = correctToTrueSolarTime({ date: birthInstant, longitude: 87.6, timeZone: "Asia/Shanghai" });
+computeChart({ birthDate, birthInstant, timeZone: "Asia/Shanghai" });
 // 校正前时柱戊午，校正后丁巳，差一柱
 ```
 
-`tzOffsetMinutesStandard` 必须先剥离夏令时。夏令时只是把钟拨快了，不改变太阳的位置，用带夏令时的偏移会让标准子午线整体算错一个时区。
+`birthInstant` 要传校正前的时刻。节气是绝对时刻，年柱、月柱拿真实出生的那一刻去比，只有日柱、时柱看真太阳时。夏令时在函数内部处理，不用自己扣。
 
 **第三层，身强弱。** 这一层开始有立场了。
 

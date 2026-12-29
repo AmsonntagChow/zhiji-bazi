@@ -90,10 +90,13 @@ export interface ChartResult {
 /**
  * 从出生时间一次算出四柱、身强弱、格局、用神。
  *
- * 要用真太阳时，先用 correctToTrueSolarTime 把 date 换算过再传进来。
+ * 要用真太阳时：birthDate 传 correctToTrueSolarTime 换算过的时刻，birthInstant 传换算前的。
+ * 节气是绝对时刻，年柱、月柱要拿真实出生的那一刻去比；不传 birthInstant 就当两者相同，
+ * 节气前后几小时出生的人，月柱会排错。
  */
 export function computeChart(args: {
   birthDate: Date;
+  birthInstant?: Date;
   timeZone?: string;
   zishiRule?: ZishiRule;
   isMale?: boolean | null;
@@ -101,6 +104,7 @@ export function computeChart(args: {
 }): ChartResult {
   const bazi = buildBaZiFromDate({
     birthDate: args.birthDate,
+    birthInstant: args.birthInstant,
     timeZone: args.timeZone ?? "Asia/Shanghai",
     zishiRule: args.zishiRule ?? "sameDay",
     isMale: args.isMale ?? null,

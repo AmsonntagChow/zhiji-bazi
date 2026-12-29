@@ -80,28 +80,6 @@ function pillarOf(s: unknown, which: string): Pillar {
   return { tianGan: gan as TianGan, diZhi: zhi as DiZhi };
 }
 
-/** 该时区在该日期的标准偏移（分钟，东正西负），已剥离夏令时。 */
-function standardOffsetMinutes(date: Date, tz: string): number {
-  const jan = offsetMinutes(new Date(Date.UTC(date.getUTCFullYear(), 0, 1)), tz);
-  const jul = offsetMinutes(new Date(Date.UTC(date.getUTCFullYear(), 6, 1)), tz);
-  return Math.min(jan, jul);
-}
-
-function offsetMinutes(date: Date, tz: string): number {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    hour12: false,
-    year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit",
-  });
-  const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));
-  const asUTC = Date.UTC(
-    Number(parts.year), Number(parts.month) - 1, Number(parts.day),
-    Number(parts.hour) % 24, Number(parts.minute), Number(parts.second),
-  );
-  return Math.round((asUTC - date.getTime()) / 60000);
-}
-
 export function computeFromArgs(a: Record<string, any>) {
   const tz = typeof a.timeZone === "string" ? a.timeZone : "Asia/Shanghai";
   const isMale = typeof a.isMale === "boolean" ? a.isMale : null;
@@ -148,17 +126,15 @@ export function computeFromArgs(a: Record<string, any>) {
     d = solar.getDay();
   }
 
-  let birthDate = dateFromLocalTZ({ year: y, month: m, day: d, hour, minute }, tz);
-  let trueSolarTimeApplied = false;
-  if (typeof a.longitude === "number") {
-    birthDate = correctToTrueSolarTime({
-      date: birthDate,
-      longitude: a.longitude,
-      tzOffsetMinutesStandard: standardOffsetMinutes(birthDate, tz),
-    });
-    trueSolarTimeApplied = true;
-  }
-  return { ...computeChart({ birthDate, timeZone: tz, zishiRule, isMale }), trueSolarTimeApplied };
+  // 2 月 30 日这类不存在的日期，Date 会悄悄进位成 3 月，盘照样排得出来，所以先拦下
+  const real = new Date(Date.UTC(y, m - 1, d));
+  if (real.getUTCMonth() !== m - 1 || real.getUTCDate() !== d) throw new Error(`没有这一天：${y}-${m}-${d}`);
+
+  const birthInstant = dateFromLocalTZ({ year: y, month: m, day: d, hour, minute }, tz);
+  const trueSolarTimeApplied = typeof a.longitude === "number";
+  if (trueSolarTimeApplied && !(a.longitude >= -180 && a.longitude <= 180)) throw new Error(`经度要在 -180 到 180 之间，收到 ${a.longitude}`);
+  const birthDate = trueSolarTimeApplied ? correctToTrueSolarTime({ date: birthInstant, longitude: a.longitude, timeZone: tz }) : birthInstant;
+  return { ...computeChart({ birthDate, birthInstant, timeZone: tz, zishiRule, isMale }), trueSolarTimeApplied };
 }
 
 export const rpcResult = (id: unknown, result: Record<string, unknown>) => ({ jsonrpc: "2.0", id, result });

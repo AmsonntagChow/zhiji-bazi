@@ -34,7 +34,10 @@ export interface BaZi {
   dayPillar: Pillar;
   hourPillar: Pillar;
 
+  /** 钟面出生时刻;开了真太阳时就是校正后的。用于显示、日柱、时柱。 */
   birthDate: Date | null;
+  /** 真实出生的那一刻。跟节气比(年柱、月柱、起运)用它;没填时等于 birthDate。 */
+  birthInstant?: Date | null;
   birthTimeZoneID: string;
   birthDateInputMode: BirthDateInputMode;
   birthCity: string | null;

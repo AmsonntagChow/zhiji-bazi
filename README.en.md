@@ -64,18 +64,16 @@ Type declarations cover everything; the full export list is in [src/index.ts](sr
 Many implementations do the longitude correction and skip the equation of time. Each hour pillar covers two hours, and those -14 to +16 minutes are enough to move the chart into the neighboring pillar.
 
 ```ts
-import { correctToTrueSolarTime, equationOfTime } from "zhiji-bazi";
+import { computeChart, correctToTrueSolarTime } from "zhiji-bazi";
 
 // Ürümqi runs on Beijing time, so true solar time is more than two hours earlier
-const corrected = correctToTrueSolarTime({
-  date: new Date("2000-01-01T04:00:00Z"),
-  longitude: 87.6,
-  tzOffsetMinutesStandard: 480,  // standard offset, with DST already stripped
-});
+const birthInstant = new Date("2000-01-01T04:00:00Z");
+const birthDate = correctToTrueSolarTime({ date: birthInstant, longitude: 87.6, timeZone: "Asia/Shanghai" });
+computeChart({ birthDate, birthInstant, timeZone: "Asia/Shanghai" });
 // The hour pillar moves from 戊午 to 丁巳, a full pillar apart
 ```
 
-`tzOffsetMinutesStandard` must have daylight saving stripped out first. Daylight saving moves the clock, not the sun, so an offset that includes it puts the standard meridian a whole time zone off.
+Pass the uncorrected moment as `birthInstant`. Solar terms are absolute instants, so the year and month pillars are compared with the real moment of birth, and only the day and hour pillars follow true solar time. Daylight saving is handled inside the function, so do not remove it yourself.
 
 **Layer three is day-master strength.** From here on the code takes a position.
 
