@@ -36,6 +36,12 @@ describe("真太阳时和夏令时", () => {
     // 1988-04-17 02:00 起拨。喀什钟面 04:30 = 世界时 4 月 16 日 19:30，真太阳时约 00:34
     expect(chart("1988-04-17 04:30", { longitude: 75.99 }).split(" ")[3]!.endsWith("子")).toBe(true);
   });
+  it("起拨那天钟面少一个小时，真太阳时落在里面，时辰不变", () => {
+    // 1953-04-26 02:00 起拨。纽约钟面 03:03 = 世界时 07:03，真太阳时约 02:09
+    expect(chart("1953-04-26 03:03", { timeZone: "America/New_York", longitude: -74 })).toBe("癸巳 丙辰 丁未 辛丑");
+    // 2000-03-26 01:00 起拨。伦敦钟面 02:30 = 世界时 01:30，真太阳时约 01:24
+    expect(chart("2000-03-26 02:30", { timeZone: "Europe/London", longitude: -0.13 })).toBe("庚辰 己卯 癸未 癸丑");
+  });
   it("海外：伦敦、纽约的正午都是午时", () => {
     expect(chart("2000-05-20 12:00", { timeZone: "Europe/London", longitude: -0.1257 })).toBe("庚辰 辛巳 戊寅 戊午");
     expect(chart("2000-05-20 12:00", { timeZone: "America/New_York", longitude: -74.006 })).toBe("庚辰 辛巳 戊寅 戊午");

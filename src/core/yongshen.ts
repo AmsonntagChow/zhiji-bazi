@@ -271,7 +271,7 @@ export function analyzeYongShen(args: {
     const need: WuXing = isWinterMonth ? "fire" : "water";
     if (dayElement === need) return `日主本身属${wxChinese(need)}，不再单独用${wxChinese(need)}调候`;
     if (scores[need] >= totalScore * 0.20) return `${wxChinese(need)}占 ${percent(scores[need])}，没有低于 20% 的调候线`;
-    return `主引擎的调候表在${month}月取${tiaohou === null ? "不出用神" : wxChinese(tiaohou)}，不按${wxChinese(need)}调候`;
+    return `调候表在${month}月取${tiaohou === null ? "不出用神" : wxChinese(tiaohou)}，不按${wxChinese(need)}调候`;
   })();
   stage = "格局";
 
@@ -404,7 +404,10 @@ export function analyzeYongShen(args: {
     );
   }
 
-  notTaken["顺势"] = "格局层没有判为从格或专旺格";
+  // 格局名的「（从强）」后缀只看日主加印够不够七成,真正的从强格另有条件。两者会同时出现在页面上,这里要说清
+  notTaken["顺势"] = pat.secondaryTags?.includes("从强")
+    ? "日主和印合占七成以上，所以格局名带「从强」，但没有达到从强格的条件"
+    : "没有判为从格或专旺格";
   stage = "病药扶抑";
 
   if (!strength.isStrong && (pat.pattern === "zhengYin" || pat.pattern === "pianYin") && wealthScore >= dayScore && wealthScore >= printScore) {

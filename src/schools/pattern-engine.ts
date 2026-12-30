@@ -131,7 +131,7 @@ const CHANG_SHENG_MAP: Partial<Record<TianGan, DiZhi>> = {
   ji: "you", geng: "si", xin: "zi", ren: "shen", gui: "mao",
 };
 
-// 三刑组（完整三刑=三支齐到）：寅巳申 无恩之刑 / 丑戌未 持势之刑。子卯相刑、自刑力微，不计入"夺根"。
+// 三刑组（完整三刑=三支齐到）：寅巳申 无恩之刑 / 丑戌未 恃势之刑。子卯相刑、自刑力微，不计入"夺根"。
 const SAN_XING_GROUPS: readonly DiZhi[][] = [
   ["yin", "si", "shen"],
   ["chou", "xu", "wei"],

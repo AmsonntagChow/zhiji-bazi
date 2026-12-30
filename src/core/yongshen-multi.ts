@@ -491,13 +491,17 @@ export function pickPrimary(candidates: SchoolCandidate[]): SchoolCandidate | nu
 export interface SchoolNote {
   school: School;
   yong: WuXing;
-  /** 是否和最终用神相同 */
+  /** 是否和本盘用神相同 */
   agrees: boolean;
-  /** 相同时说明依据，不同时说明主引擎为什么没有采用 */
-  reason: string;
+  /** 本派自己的理由 */
+  view: string;
+  /** 本盘为什么没有采用本派。用神相同时为 null */
+  whyNot: string | null;
 }
 
 export interface SelectionNote {
+  /** 本盘取法属于哪一派（通关不属于五派，单列） */
+  school: School | "通关";
   stage: YongShenStage;
   method: string;
   summary: string;
@@ -509,8 +513,15 @@ const STAGE_LABEL: Record<YongShenStage, string> = {
   调候: "调候", 格局: "格局", 顺势: "从格", 病药扶抑: "病药和扶抑",
 };
 
+/** 主引擎的取法属于哪一派。病药和扶抑在同一步里判断，靠 method 的前缀分开。 */
+function schoolOf(result: YongShenResult): SelectionNote["school"] {
+  if (result.stage !== "病药扶抑") return result.stage;
+  if (result.method.startsWith("通关")) return "通关";
+  return result.method.startsWith("扶抑") ? "扶抑" : "病药";
+}
+
 /**
- * 说明主引擎的用神在哪一步定下，以及其他流派的首选为什么没有采用。
+ * 说明本盘用神在哪一步定下，以及其他流派的首选为什么没有采用。
  * 原因来自主引擎的判断记录，不另行推测。扶抑派首选就是主引擎结果，所以不列为独立一派。
  */
 export function explainSelection(candidates: readonly SchoolCandidate[], result: YongShenResult): SelectionNote {
@@ -521,19 +532,20 @@ export function explainSelection(candidates: readonly SchoolCandidate[], result:
     if (!head) continue;
     const stage: YongShenStage = school === "病药" ? "病药扶抑" : school;
     const agrees = head.yong === result.yongShen;
-    let reason: string;
-    if (agrees) reason = head.reason;
+    let whyNot: string | null;
+    if (agrees) whyNot = null;
     else if (order(stage) > order(result.stage)) {
-      reason = `主引擎在${STAGE_LABEL[result.stage]}这一步已经定下用神，没有再往后判断`;
+      whyNot = `本盘在${STAGE_LABEL[result.stage]}这一步已经定下用神，后面的没有再看`;
     } else if (stage === result.stage) {
-      reason = `主引擎在这一步用的是「${result.method}」，和本派的「${head.reason}」取法不同`;
-    } else reason = result.notTaken[stage] ?? "主引擎没有采用这一步";
-    schools.push({ school, yong: head.yong, agrees, reason });
+      whyNot = `本盘在这一步取的是「${result.method}」，取法不同`;
+    } else whyNot = result.notTaken[stage] ?? "本盘没有采用这一步";
+    schools.push({ school, yong: head.yong, agrees, view: head.reason, whyNot });
   }
   return {
+    school: schoolOf(result),
     stage: result.stage,
     method: result.method,
-    summary: `主引擎依次看调候、格局、从格、病药和扶抑，先满足的先用。本盘在${STAGE_LABEL[result.stage]}这一步定下，依据是「${result.method}」，用神为${wxChinese(result.yongShen)}。`,
+    summary: `依次看调候、格局、从格、病药和扶抑，先满足的先用。本盘在${STAGE_LABEL[result.stage]}这一步定下，依据是「${result.method}」，用神为${wxChinese(result.yongShen)}。`,
     schools,
     confidenceNote: "confidence 是各派内部的把握程度，各派打分规则不同，不能跨派比较，也不是准确率。分数最高的候选不等于更合适的用神。",
   };

@@ -75,7 +75,9 @@ describe("取用文案不能和盘面矛盾", () => {
             const note = explainSelection(c.multi.candidates, c.yongShen);
             for (const x of note.schools) {
               if (x.agrees !== (x.yong === c.yongShen.yongShen)) bad.push(`${c.name} ${x.school}是否一致标错`);
-              if (x.reason === "主引擎没有采用这一步") bad.push(`${c.name} ${x.school}没有给出具体原因`);
+              if (!x.view) bad.push(`${c.name} ${x.school}没有写本派的理由`);
+              if ((x.whyNot === null) !== x.agrees) bad.push(`${c.name} ${x.school}没采用的原因跟是否一致对不上`);
+              if (x.whyNot === "本盘没有采用这一步") bad.push(`${c.name} ${x.school}没有给出具体原因`);
             }
             for (const e of wrongClaims(c)) bad.push(`${c.name} ${e}`);
           }
@@ -105,8 +107,9 @@ describe("取用文案不能和盘面矛盾", () => {
     const c = chart(2000, 1, 1, 12); // 己卯 丙子 戊午 戊午
     const note = explainSelection(c.multi.candidates, c.yongShen);
     expect(note.stage).toBe("格局");
-    expect(note.schools.find((x) => x.school === "调候")).toEqual({
-      school: "调候", yong: "fire", agrees: false, reason: "火占 25.0%，没有低于 20% 的调候线",
+    expect(note.school).toBe("格局");
+    expect(note.schools.find((x) => x.school === "调候")).toMatchObject({
+      yong: "fire", agrees: false, whyNot: "火占 25.0%，没有低于 20% 的调候线",
     });
     expect(note.confidenceNote).toContain("不能跨派比较");
   });

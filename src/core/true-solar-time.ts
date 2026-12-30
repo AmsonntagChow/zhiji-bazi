@@ -11,7 +11,7 @@
  *
  * 时柱以两小时为一界，时差方程本身就有正负 16 分钟，单独一项就足以跨过时柱边界。
  */
-import { dateFromLocalTZ } from "./time-utils.ts";
+import { dateFromLocalTZ, localComponents } from "./time-utils.ts";
 
 /**
  * 时差方程（Equation of Time，单位分钟）。
@@ -64,10 +64,20 @@ export function correctToTrueSolarTime(
   if ("timeZone" in args) {
     // 真太阳时 = 世界时 + 经度 × 4 分钟 + 时差方程，跟当地用什么钟没有关系
     const t = new Date(args.date.getTime() + (args.longitude * 4 + equationOfTime(args.date)) * 60_000);
-    return dateFromLocalTZ(
-      { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate(), hour: t.getUTCHours(), minute: t.getUTCMinutes(), second: t.getUTCSeconds() },
+    const day = t.getUTCDate(), hour = t.getUTCHours();
+    const at = (h: number) => dateFromLocalTZ(
+      { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day, hour: h, minute: t.getUTCMinutes(), second: t.getUTCSeconds() },
       args.timeZone,
     );
+    // 夏令时起拨那天，钟面少一个小时，真太阳时可能正好落在里面，换算会往前或往后跳一小时。
+    // 前后各试一次，取同一天、同一个时辰的那个。从零点起拨的那天（中国 1940 年代、巴西），
+    // 零点到一点在钟面上没有替身，这一种还排不对。
+    const branch = (h: number) => Math.floor((h + 1) / 2) % 12;
+    const same = (d: Date) => {
+      const c = localComponents(d, args.timeZone);
+      return c.day === day && branch(c.hour) === branch(hour);
+    };
+    return [hour, hour - 1, hour + 1].map(at).find(same) ?? at(hour);
   }
   const offsetMinutes = trueSolarTimeOffset({
     longitude: args.longitude,
