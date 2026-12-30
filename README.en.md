@@ -90,7 +90,7 @@ For Claude Desktop, Cursor, and other clients that launch a subprocess and speak
   "mcpServers": {
     "zhiji-bazi": {
       "command": "npx",
-      "args": ["-y", "zhiji-bazi-mcp"]
+      "args": ["-y", "zhiji-bazi"]
     }
   }
 }

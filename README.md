@@ -90,7 +90,7 @@ Claude Desktop、Cursor 这类启动子进程、走标准输入输出的客户�
   "mcpServers": {
     "zhiji-bazi": {
       "command": "npx",
-      "args": ["-y", "zhiji-bazi-mcp"]
+      "args": ["-y", "zhiji-bazi"]
     }
   }
 }

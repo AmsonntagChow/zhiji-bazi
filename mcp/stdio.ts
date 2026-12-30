@@ -5,7 +5,7 @@
  * 这是给 Claude Desktop、Cursor 这类客户端用的入口，它们启动子进程、
  * 用换行分隔的 JSON-RPC 通信。装好之后配置里写：
  *
- *   { "mcpServers": { "zhiji-bazi": { "command": "npx", "args": ["-y", "zhiji-bazi-mcp"] } } }
+ *   { "mcpServers": { "zhiji-bazi": { "command": "npx", "args": ["-y", "zhiji-bazi"] } } }
  *
  * 要 HTTP 而不是标准输入输出，用 mcp/server.ts（那个需要 Bun）。
  *
